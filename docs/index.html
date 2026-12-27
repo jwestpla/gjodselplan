@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gjødselplan for frukt – testversjon</title>
-<meta name="description" content="Last ned testversjonen av Gjødselplan for frukt for Windows, og gi tilbakemelding.">
+<meta name="description" content="Last ned testversjonen av Gjødselplan for frukt for Windows og Mac, og gi tilbakemelding.">
 <style>
   :root {
     --bg: #f7f6f2;
@@ -42,6 +42,7 @@
   main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
   h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 8px; }
   h2 { font-size: 1.3rem; margin: 40px 0 12px; }
+  h3 { font-size: 1.1rem; margin: 24px 0 8px; }
   p { margin: 0 0 12px; }
   .lead { color: var(--muted); font-size: 1.1rem; }
   .card {
@@ -62,7 +63,9 @@
     border-radius: 10px;
   }
   .download:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .platform + .platform { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
   .small { color: var(--muted); font-size: 0.95rem; margin-top: 10px; }
+  .card .small { margin-bottom: 0; }
   ol.steps { padding-left: 0; list-style: none; counter-reset: step; margin: 0; }
   ol.steps > li {
     counter-increment: step;
@@ -112,11 +115,20 @@
     etter gjødselbrukforskriften, og regner ut behovet for nitrogen, fosfor og kalium per skifte.</p>
 
   <div class="card">
-    <a class="download" href="https://github.com/jwestpla/gjodselplan/releases/latest/download/Gjodselplan-windows.zip">Last ned for Windows</a>
-    <p class="small">Nyeste versjon, zip-fil. Krever Windows 10 eller 11. Du trenger ikke installere noe annet.</p>
+    <div class="platform">
+      <a class="download" href="https://github.com/jwestpla/gjodselplan/releases/latest/download/Gjodselplan-windows.zip">Last ned for Windows</a>
+      <p class="small">Krever Windows 10 eller 11. <a href="#windows">Slik gjør du det på Windows</a></p>
+    </div>
+    <div class="platform">
+      <a class="download" href="https://github.com/jwestpla/gjodselplan/releases/latest/download/Gjodselplan-mac.zip">Last ned for Mac</a>
+      <p class="small">For Mac med Apple-brikke (M1 eller nyere). <a href="#mac">Slik gjør du det på Mac</a><br>
+        Eldre Mac med Intel-prosessor? <a href="https://github.com/jwestpla/gjodselplan/releases/latest/download/Gjodselplan-mac-intel.zip">Last ned Intel-versjonen</a>.
+        Er du usikker, velger du Apple-menyen → <span class="ui">Om denne maskinen</span>: der står det enten «Brikke Apple M…» eller «Prosessor … Intel».</p>
+    </div>
+    <p class="small">Nyeste versjon, zip-fil. Du trenger ikke installere noe annet.</p>
   </div>
 
-  <h2>Slik kommer du i gang</h2>
+  <h2 id="windows">Slik kommer du i gang på Windows</h2>
   <ol class="steps">
     <li><strong>Last ned zip-filen</strong> med knappen over. Hvis nettleseren sier at filen sjelden lastes ned,
       klikker du på <span class="ui">…</span> ved siden av filen og velger <span class="ui">Behold</span>.</li>
@@ -127,7 +139,7 @@
       <code>Gjodselplan</code> (filtypen er «Program»). Første gang kan Windows vise en advarsel – se under.</li>
   </ol>
 
-  <h2>Hvis Windows sier «Windows beskyttet PC-en din»</h2>
+  <h3>Hvis Windows sier «Windows beskyttet PC-en din»</h3>
   <p>Programmet er nytt og ikke signert hos Microsoft, så Windows SmartScreen kan stoppe det første gang.
     Det betyr ikke at noe er galt med filen.</p>
   <ol>
@@ -135,6 +147,27 @@
     <li>Klikk på knappen <span class="ui">Kjør likevel</span> som dukker opp nederst.</li>
   </ol>
   <p>Du får bare spørsmålet første gang.</p>
+
+  <h2 id="mac">Slik kommer du i gang på Mac</h2>
+  <ol class="steps">
+    <li><strong>Last ned zip-filen</strong> med Mac-knappen over.</li>
+    <li><strong>Pakk ut og flytt programmet.</strong> Åpne mappen <em>Nedlastinger</em>. Ligger zip-filen der, dobbeltklikker
+      du på den (Safari pakker den ofte ut selv). Dra <code>Gjodselplan</code> til mappen <em>Programmer</em>.</li>
+    <li><strong>Start programmet.</strong> Dobbeltklikk på <code>Gjodselplan</code>. Første gang stopper macOS det –
+      se under.</li>
+  </ol>
+
+  <h3>Når macOS stopper programmet første gang</h3>
+  <p>Programmet er ikke signert hos Apple, så macOS sier at det ikke kan kontrolleres for skadelig programvare.
+    Det betyr ikke at noe er galt med filen.</p>
+  <ol>
+    <li>Klikk på <span class="ui">Ferdig</span> i advarselen (ikke «Flytt til papirkurven»).</li>
+    <li>Åpne <span class="ui">Systeminnstillinger</span> → <span class="ui">Personvern og sikkerhet</span> og bla ned til
+      <em>Sikkerhet</em>.</li>
+    <li>Klikk på <span class="ui">Åpne likevel</span> ved siden av teksten om Gjodselplan, og bekreft med
+      <span class="ui">Åpne likevel</span> og passordet ditt (eller Touch ID).</li>
+  </ol>
+  <p>Du trenger bare å gjøre dette første gang for hver versjon.</p>
 
   <h2>Dette ser du når programmet starter</h2>
   <ul>
@@ -163,17 +196,21 @@
     selv. Programmet kopierer da adressen for deg, så du kan lime den inn i en ny e-post.</p>
 
   <h2>Hvor lagres dataene?</h2>
-  <p>Alt du gjør i programmet lagres på din egen PC, i mappen <code>%APPDATA%\Gjodselplan</code>. Du finner den
-    raskt via menyen <span class="ui">Fil</span> → <span class="ui">Åpne datamappen</span>. Ingenting sendes
+  <p>Alt du gjør i programmet lagres på din egen maskin: i mappen <code>%APPDATA%\Gjodselplan</code> på Windows og
+    <code>~/Library/Application Support/Gjodselplan</code> på Mac. Du finner den raskt via menyen <span class="ui">Fil</span> → <span class="ui">Åpne datamappen</span>. Ingenting sendes
     automatisk noe sted.</p>
 
   <h2>Ny versjon</h2>
-  <p>Last ned og pakk ut på nytt, og start programmet fra den nye mappen. Vurderingene, tilbakemeldingene og
+  <p>Last ned og pakk ut på nytt, og start programmet fra den nye mappen. På Mac avslutter du programmet, drar den nye
+    versjonen til <em>Programmer</em> og velger <span class="ui">Erstatt</span>. Vurderingene, tilbakemeldingene og
     endringene dine ligger i datamappen og blir med videre. Versjonen står øverst i programvinduet.</p>
 
   <h2>Fjerne programmet</h2>
-  <p>Slett mappen <em>Gjodselplan</em> du pakket ut. Vil du også fjerne dataene, sletter du mappen
+  <p>På Windows sletter du mappen <em>Gjodselplan</em> du pakket ut. Vil du også fjerne dataene, sletter du mappen
     <code>%APPDATA%\Gjodselplan</code> (lim inn i adressefeltet i Utforsker).</p>
+  <p>På Mac flytter du <em>Gjodselplan</em> fra <em>Programmer</em> til papirkurven. Dataene ligger i
+    <code>~/Library/Application Support/Gjodselplan</code> (i Finder: <span class="ui">Gå</span> →
+    <span class="ui">Gå til mappe…</span>, og lim inn).</p>
 
   <footer>Gjødselplan for frukt · testversjon</footer>
 </main>

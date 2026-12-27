@@ -1,4 +1,4 @@
-# Exact versions for the Windows build (tested: PyInstaller 6.22.3 on Python 3.11).
+# Exact versions for the Windows and Mac builds (tested: PyInstaller 6.22.3 on Python 3.11).
 reportlab==5.1.0
 pillow==13.0.0
 pypdf==7.1.1

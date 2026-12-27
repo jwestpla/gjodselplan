@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+import sys
 import tkinter as tk
 import tkinter.font as tkfont
 from datetime import date
@@ -105,6 +106,9 @@ class MainWindow(tk.Tk):
         help_menu.add_command(label="Om Gjødselplan", command=self._show_about)
         menubar.add_cascade(label="Hjelp", menu=help_menu)
         self.configure(menu=menubar)
+        if sys.platform == "darwin":
+            # Cmd+Q: close like the window does (Tk's default ends the process without closing the database)
+            self.createcommand("::tk::mac::Quit", self.destroy)
 
     def _build_sidebar(self) -> None:
         side = ttk.Frame(self, padding=8)

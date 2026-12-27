@@ -6,7 +6,11 @@
 - Phases 0–7 built (the user said "just continue", so they ran back to back).
 - Reviewer release (v0.1.0): Windows build (PyInstaller one-folder), demo data, feedback, Referansedata review tab,
   tools/merge_review.py, docs/index.html (GitHub Pages). Tested on Windows by the user.
-- Sharing: public repo jwestpla/gjodselplan; pushing a v* tag publishes a Release with Gjodselplan-windows.zip. `.github/workflows/windows-build.yml` does the Windows clean-PATH test.
+- Sharing: public repo jwestpla/gjodselplan; pushing a v* tag publishes a Release with
+  Gjodselplan-windows/-mac/-mac-intel.zip (fixed names; the download page links to releases/latest). Workflow "Bygg"
+  (`.github/workflows/build.yml`) builds and tests all three, also for PRs; the release job needs every build.
+- v0.1.6: Mac download. `build_mac.sh` → Gjodselplan.app, zipped with ditto. Not signed with Apple (ad hoc): users go
+  through Personvern og sikkerhet → Åpne likevel. Cmd+Q goes to MainWindow.destroy (::tk::mac::Quit).
 - The schema is frozen since Phase 1: ask before changing it, and write a migration.
   Migration 2 (v0.1.2, approved by the user): soil_sample.origin 'norsk' | 'utenlandsk'.
 - Generated farm map (eiendomskart) built on the user's request (v0.1.4, see decisions). Not started (PLAN §10
@@ -17,9 +21,8 @@
 - Homebrew `python3` (3.14) has no `_tkinter`. `/usr/local/bin/python3` (3.11) works but lacks reportlab (PDF tests skip).
 
 ## Build
-- `build_windows.bat` (Windows) or the GitHub workflow. macOS check: `.venv/bin/python tools/make_demo_db.py &&
-  .venv/bin/pyinstaller --noconfirm gjodselplan.spec && .venv/bin/python tools/check_bundle.py`, then
-  `env -i HOME=$HOME PATH=/bin GJODSEL_DATA=/tmp/x dist/Gjodselplan/Gjodselplan --selftest`.
+- `build_windows.bat` (Windows), `./build_mac.sh` (Mac: tests, demo data, PyInstaller, bundle check, selftest, zip) or
+  the GitHub workflow.
 - Never bundle anything but data/reference/*.csv and build/demo (check_bundle.py enforces it).
 
 ## Architecture

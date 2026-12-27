@@ -1,4 +1,5 @@
-# PyInstaller build for Gjødselplan (one-folder: dist/Gjodselplan/Gjodselplan.exe).
+# PyInstaller build for Gjødselplan (one-folder: dist/Gjodselplan/Gjodselplan.exe; on a Mac also
+# dist/Gjodselplan.app).
 #
 #   python tools/make_demo_db.py
 #   pyinstaller --noconfirm --clean gjodselplan.spec
@@ -7,6 +8,7 @@
 # One-folder rather than one-file: starts faster, no unpacking to %TEMP% on every
 # start, and fewer antivirus false alarms. Only data/reference/*.csv and the
 # generated demo data (build/demo) are bundled – never data/gjodselplan.db.
+import re
 import sys
 from pathlib import Path
 
@@ -14,6 +16,7 @@ from PyInstaller.utils.hooks import collect_submodules
 
 ROOT = Path(SPECPATH)
 DEMO = ROOT / "build" / "demo"
+VERSION = re.search(r'__version__ = "(.+?)"', (ROOT / "gjodsel" / "__init__.py").read_text(encoding="utf-8"))[1]
 if not (DEMO / "gjodselplan.db").exists():
     raise SystemExit("Demodata mangler. Kjør først: python tools/make_demo_db.py")
 
@@ -39,7 +42,20 @@ exe = EXE(
     [],
     exclude_binaries=True,
     name="Gjodselplan",
-    console=sys.platform != "win32",  # windowed on Windows; console elsewhere so --selftest prints
+    console=sys.platform not in ("win32", "darwin"),  # windowed (a Mac .app still prints when run in a terminal)
     upx=False,
 )
 coll = COLLECT(exe, a.binaries, a.datas, name="Gjodselplan", upx=False)
+if sys.platform == "darwin":
+    app = BUNDLE(
+        coll,
+        name="Gjodselplan.app",
+        bundle_identifier="io.github.jwestpla.gjodselplan",
+        version=VERSION,
+        info_plist={
+            "CFBundleDevelopmentRegion": "nb",
+            "CFBundleDisplayName": "Gjødselplan",
+            # Always light: the table colours (stripes, statuses) are light and need dark text
+            "NSRequiresAquaSystemAppearance": True,
+        },
+    )
