@@ -1,0 +1,177 @@
+# Builds the Windows and Mac versions and tests each packaged program with Python removed from PATH.
+# Runs for pull requests and from the Actions tab ("Run workflow") as a test build. Push a tag like v0.1.0 to also
+# publish a GitHub Release with the zip files. The release is made only when every build passed, because the
+# download page links to the newest release: a release without one of the files would break that button.
+name: Bygg
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths-ignore: ["docs/**", "**.md"]
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Bygg (tester, demodata, PyInstaller, selvtest, zip)
+        shell: cmd
+        run: build_windows.bat
+
+      - name: Selvtest uten Python på PATH
+        shell: pwsh
+        run: |
+          $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -and $_ -notmatch '(?i)python|hostedtoolcache|\.venv|WindowsApps' }) -join ';'
+          $env:PYTHONHOME = $null
+          $env:PYTHONPATH = $null
+          $found = $true
+          try { & python -c "import sys" 2>$null; $found = ($LASTEXITCODE -eq 0) } catch { $found = $false }
+          if ($found) { throw "Python er fortsatt tilgjengelig på PATH" }
+          Write-Host "Python er ikke på PATH."
+
+          # Unpack the zip that will be published, like a reviewer would
+          $zip = Get-ChildItem dist\Gjodselplan-*-windows.zip | Select-Object -First 1
+          $target = Join-Path $env:RUNNER_TEMP "utpakket"
+          Expand-Archive $zip.FullName -DestinationPath $target
+          $exe = Join-Path $target "Gjodselplan\Gjodselplan.exe"
+
+          # 1) Default data location: %APPDATA%\Gjodselplan (first start, demo data)
+          $p = Start-Process -FilePath $exe -ArgumentList "--selftest" -Wait -PassThru
+          Get-Content (Join-Path $env:APPDATA "Gjodselplan\selftest.log")
+          if ($p.ExitCode -ne 0) { throw "Selvtest feilet ($($p.ExitCode))" }
+          if (Get-ChildItem (Join-Path $target "Gjodselplan") -Filter *.db -File) { throw "Database ved siden av exe" }
+          if (-not (Test-Path (Join-Path $env:APPDATA "Gjodselplan\reference\cultures.csv"))) { throw "Referansedata ble ikke kopiert" }
+
+          # 2) Second start uses the existing data
+          $p = Start-Process -FilePath $exe -ArgumentList "--selftest" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Andre start feilet ($($p.ExitCode))" }
+
+      # The map needs internet; check HTTPS (certificates) from the packaged exe. Allowed to fail, so a
+      # service being down never blocks a release – read the log in the run if the map doesn't work.
+      - name: Karttest (Kartverket og NIBIO over HTTPS, får feile)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP "utpakket\Gjodselplan\Gjodselplan.exe"
+          $p = Start-Process -FilePath $exe -ArgumentList "--karttest" -Wait -PassThru
+          Get-Content (Join-Path $env:APPDATA "Gjodselplan\karttest.log")
+          if ($p.ExitCode -ne 0) { throw "Karttest feilet ($($p.ExitCode))" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gjodselplan-windows
+          path: dist/Gjodselplan-*-windows.zip
+
+  mac:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, name: mac }              # Apple Silicon (M1 and newer)
+          - { runner: macos-15-intel, name: mac-intel }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Bygg (tester, demodata, PyInstaller, selvtest, zip)
+        timeout-minutes: 20
+        run: PYTHON=python ./build_mac.sh
+
+      - name: Selvtest av den utpakkede zip-filen, uten Python på PATH
+        timeout-minutes: 6
+        run: |
+          export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+          unset PYTHONHOME PYTHONPATH pythonLocation
+          # Unpack the zip that will be published, like a user would
+          target="$RUNNER_TEMP/utpakket"
+          ditto -x -k dist/Gjodselplan-*-${{ matrix.name }}.zip "$target"
+          app="$target/Gjodselplan.app"
+          codesign --verify --deep --strict "$app"
+          exe="$app/Contents/MacOS/Gjodselplan"
+          file "$exe"
+          echo "Nyeste macOS-krav blant filene i programmet:"
+          find "$app" -type f \( -name '*.so' -o -name '*.dylib' -o -name Python -o -name Gjodselplan \) \
+            -exec otool -l {} \; | awk '/minos/{print $2} /LC_VERSION_MIN_MACOSX/{f=1} f&&/ version /{print $2;f=0}' | sort -V | tail -1
+          # Default data location (~/Library/Application Support/Gjodselplan): first and second start
+          cd /
+          data="$HOME/Library/Application Support/Gjodselplan"
+          "$exe" --selftest
+          test -f "$data/reference/cultures.csv"
+          "$exe" --selftest
+          codesign --verify --deep --strict "$app"  # nothing was written inside the program
+
+      - name: Vanlig start (som å dobbeltklikke)
+        timeout-minutes: 3
+        run: |
+          app="$RUNNER_TEMP/utpakket/Gjodselplan.app"
+          log="$HOME/Library/Application Support/Gjodselplan/gjodselplan.log"
+          open "$app"
+          sleep 20
+          cat "$log"
+          pgrep -f Gjodselplan.app/Contents/MacOS/Gjodselplan
+          if grep -E "ERROR|CRITICAL" "$log"; then exit 1; fi
+          pkill -f Gjodselplan.app/Contents/MacOS/Gjodselplan
+
+      # Needs internet; allowed to fail so a map service outage never blocks a release.
+      - name: Karttest (Kartverket og NIBIO over HTTPS, får feile)
+        timeout-minutes: 3
+        continue-on-error: true
+        run: '"$RUNNER_TEMP/utpakket/Gjodselplan.app/Contents/MacOS/Gjodselplan" --karttest'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gjodselplan-${{ matrix.name }}
+          path: dist/Gjodselplan-*-${{ matrix.name }}.zip
+
+  publiser:
+    name: Publiser GitHub-release (bare ved tag v*)
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, mac]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write  # needed to create the Release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: bygg
+          merge-multiple: true
+      - name: Publiser
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          version="$(python3 -c 'import gjodsel; print(gjodsel.__version__)')"
+          if [ "v$version" != "$tag" ]; then
+            echo "Taggen $tag passer ikke med __version__ i gjodsel/__init__.py ($version)"; exit 1
+          fi
+          # Fixed asset names, so .../releases/latest/download/<name> always gives the newest version
+          files=()
+          for name in windows mac mac-intel; do
+            cp "bygg/Gjodselplan-$version-$name.zip" "Gjodselplan-$name.zip"
+            files+=("Gjodselplan-$name.zip")
+          done
+          sed -e "s|{TAG}|$tag|g" -e "s|{REPO}|$GITHUB_REPOSITORY|g" -e "s|{OWNER}|$GITHUB_REPOSITORY_OWNER|g" \
+              -e "s|{NAME}|${GITHUB_REPOSITORY#*/}|g" .github/release-notes.md > "$RUNNER_TEMP/release-notes.md"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" "${files[@]}" --clobber
+          else
+            gh release create "$tag" "${files[@]}" --title "Gjødselplan $version" --notes-file "$RUNNER_TEMP/release-notes.md"
+          fi

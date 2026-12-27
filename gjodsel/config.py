@@ -4,7 +4,8 @@ Development (python app.py): client data in the project's data/ folder,
 reference CSVs in data/reference/ (versioned in git).
 
 Packaged (PyInstaller, sys.frozen): everything the user can change lives in a
-per-user folder – %APPDATA%\\Gjodselplan on Windows – never next to the exe.
+per-user folder – %APPDATA%\\Gjodselplan on Windows,
+~/Library/Application Support/Gjodselplan on a Mac – never next to the program.
 That includes the reference CSVs, which are copied there from the bundle on
 first start (only files that are missing, so a reviewer's edits survive).
 

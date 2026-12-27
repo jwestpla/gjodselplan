@@ -16,9 +16,9 @@ python3 -m venv .venv
 .venv/bin/python -m pytest                    # run the tests
 ```
 
-## Windows build (for reviewers)
+## Windows and Mac builds (for reviewers)
 
-The reviewer gets a folder with `Gjodselplan.exe`; no Python needed on their PC.
+The reviewer gets a folder with `Gjodselplan.exe`, or `Gjodselplan.app` on a Mac; no Python needed.
 
 On a Windows PC with Python 3.11 from python.org:
 
@@ -33,25 +33,31 @@ bundle (`tools/check_bundle.py`: demo data only, all reference files), runs
 `Gjodselplan.exe --selftest` in an empty data folder, and zips the result to
 `dist/Gjodselplan-<version>-windows.zip`.
 
-No Windows PC? Run the workflow **Windows-bygg** (`.github/workflows/windows-build.yml`)
-from the Actions tab. It builds on `windows-latest`, removes Python from PATH,
+On a Mac, `./build_mac.sh` does the same and makes `dist/Gjodselplan-<version>-mac.zip`
+(`-mac-intel.zip` with an Intel Python); it needs Python 3.11 with tkinter.
+
+The workflow **Bygg** (`.github/workflows/build.yml`) builds Windows, Mac (Apple Silicon)
+and Mac (Intel), for every pull request and from the Actions tab. For Windows it
+builds on `windows-latest`, removes Python from PATH,
 unpacks the zip and runs the selftest twice (first start in
-`%APPDATA%\Gjodselplan`, then a normal start). The zip is attached to the run
-as an artifact.
+`%APPDATA%\Gjodselplan`, then a normal start); the Mac jobs do the same with the
+`.app`. The zips are attached to the run as artifacts.
 
 ### Publishing a version for reviewers
 
 The repo is public; the reviewer needs no GitHub account.
 
-1. Set the version in `gjodsel/__init__.py` (e.g. `0.1.1`), commit and push.
-2. `git tag v0.1.1 && git push origin v0.1.1`
+1. Set the version in `gjodsel/__init__.py` (e.g. `0.1.6`), commit and push.
+2. `git tag v0.1.6 && git push origin v0.1.6`
 3. The workflow builds, tests and publishes a GitHub Release with
-   `Gjodselplan-windows.zip` (fixed name). It stops if the tag and
-   `__version__` don't match.
+   `Gjodselplan-windows.zip`, `Gjodselplan-mac.zip` and `Gjodselplan-mac-intel.zip`
+   (fixed names), only if every build passed. It stops if the tag and
+   `__version__` don't match. Don't create the release on GitHub's website: it would
+   become the latest release before the files exist, and the buttons would give 404.
 4. The download page `docs/index.html` is served by GitHub Pages
    (Settings → Pages → branch `main`, folder `/docs`) at
-   <https://jwestpla.github.io/gjodselplan/>. Its button links to
-   `releases/latest/download/Gjodselplan-windows.zip`, so it always gives the
+   <https://jwestpla.github.io/gjodselplan/>. Its buttons link to
+   `releases/latest/download/<fixed name>`, so they always give the
    newest release without editing the page.
 
 Details:
@@ -59,7 +65,10 @@ Details:
 - One-folder build (not one-file): faster start, no unpacking to `%TEMP%`,
   fewer antivirus false alarms. The exe is not code-signed, so SmartScreen warns
   on first start ("Mer info" → "Kjør likevel"; explained on the download page).
-- Packaged, the data folder is `%APPDATA%\Gjodselplan` (never next to the exe).
+  The Mac app isn't signed with an Apple developer account either, so macOS stops it the first time
+  (Systeminnstillinger → Personvern og sikkerhet → Åpne likevel).
+- Packaged, the data folder is `%APPDATA%\Gjodselplan`, on a Mac
+  `~/Library/Application Support/Gjodselplan` (never next to the program).
   First start copies the bundled reference CSVs there (only missing files, so a
   reviewer's edits survive an update) and installs the demo database if there is
   no database yet.
@@ -140,7 +149,8 @@ in the Hjelp menu) are for reviewers.
 ## Data and privacy
 
 Everything the app writes lives in `data/` when run from source, in
-`%APPDATA%\Gjodselplan` in the Windows build, or in the folder given by the
+`%APPDATA%\Gjodselplan` in the Windows build,
+`~/Library/Application Support/Gjodselplan` in the Mac build, or in the folder given by the
 environment variable `GJODSEL_DATA`:
 
 | Path | Content |
@@ -149,7 +159,7 @@ environment variable `GJODSEL_DATA`:
 | `attachments/` | Copied soil reports and map sketches |
 | `backups/` | Automatic copy of the database at every start (20 newest kept) |
 | `export/` | CSV and PDF exports |
-| `reference/` | Reference CSVs (Windows build only; from source they stay in the project) |
+| `reference/` | Reference CSVs (packaged builds only; from source they stay in the project) |
 | `feedback.csv`, `review_status.csv`, `reference_changes.csv` | Reviewer feedback and review state |
 | `gjodselplan.log` | Error log |
 
